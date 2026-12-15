@@ -495,6 +495,37 @@ definitions:
       - RETURN_PICKED_UP
       - RETURNED
 
+  timelineEventName:
+    type: string
+    enum: &timelineEventName
+      - CREATED
+      - GEOCODEDFAILED
+      - OUT_OF_FSA
+      - ORIGIN_NOT_SUPPORTED
+      - OUT_OF_DESTINATION_FSA
+      - RATE_FAILED
+      - UNSUPPORTED_WEIGHT
+      - UNSUPPORTED_SERVICE
+      - UNSUPPORTED_DELIVERY_SERVICE
+      - GEOCODED
+      - CARRIER_PICKED_UP
+      - SHIPMENT_CREATED
+      - SHIPMENT_PROCESSING
+      - RECEIVED_AT_DESTINATION
+      - OUT_FOR_DELIVERY
+      - DELIVERED
+      - FAILED
+      - ARCHIVED
+      - RETURN_TO_SENDER
+      - LOST
+      - INVALID_TIMESLOT
+      - RETURN_SCHEDULED
+      - RETURN_OUT_FOR_PICKUP
+      - RETURN_PICKED_UP
+      - RETURNED
+      - SCHEDULED
+      - RESCHEDULED
+
   packageStatus:
     type: string
     enum: &packageStatus
@@ -1141,6 +1172,16 @@ definitions:
         type: string
         description: The expected delivery date in YYYY-MM-DD format, in the local time of the delivery address. This value is not based on a real-time ETA, but is the estimate from the order's rate. Use this field instead of `completeAfter` and `completeBefore`.
         example: 2022-11-14
+      scheduledDate:
+        type: string
+        readOnly: true
+        description: The date that GoBolt scheduled for the delivery, in YYYY-MM-DD format, in the local time of the delivery address. Only present after GoBolt schedules the delivery. Not present for return orders. `requestedScheduleDate` is the date from your order request; this is the date that GoBolt scheduled. Holds the most recent scheduled value. The value stays when a delivery later has no scheduled date.
+        example: 2026-12-18
+      scheduledTimeslot:
+        type: string
+        readOnly: true
+        description: The delivery window that GoBolt scheduled, in HH-HH format (start hour and end hour, 24-hour clock), in the local time of the delivery address. Only present after GoBolt schedules the delivery. Not present for return orders. Holds the most recent scheduled value. Minutes are not included. An end at midnight is 24, for example 18-24.
+        example: 09-21
       completeAfter:
         type: number
         description: "**Deprecated** - use `estimatedDeliveryDate`. Epoch millisecond timestamp of the start of the expected delivery window. Only returned for orders that were created with a delivery window; new orders do not have one."
@@ -1156,7 +1197,7 @@ definitions:
         $ref: "#/definitions/Location"
       timeline:
         type: array
-        description: A record of all the order's historical events.
+        description: "A record of all the order's historical events. A SCHEDULED event is usually the first scheduled delivery date. A RESCHEDULED event is each later change. A RESCHEDULED event does not always mean that the recipient changed the date: a scan in a GoBolt facility can also change the scheduled date. Return orders do not get these two events."
         items:
           type: object
           properties:
@@ -1165,7 +1206,7 @@ definitions:
               description: Epoch millisecond timestamp of when the event took place.
             eventName:
               type: string
-              enum: *orderStatus
+              enum: *timelineEventName
               description: Name of the event
             trackingNumber:
               type: string
@@ -1249,6 +1290,10 @@ definitions:
                   - `Return has been picked up from the customer`
                 - `RETURNED`:
                   - `Return has been delivered back to the warehouse`
+                - `SCHEDULED`:
+                  - `Delivery has been scheduled`
+                - `RESCHEDULED`:
+                  - `Delivery has been rescheduled`
             verificationPhotosUrls:
               type: array
               items:
@@ -1263,6 +1308,16 @@ definitions:
               type: object
               description: The general location of where the event took place.
               $ref: "#/definitions/LocationSummary"
+            scheduledDate:
+              type: string
+              readOnly: true
+              description: The date that GoBolt scheduled for the delivery, in YYYY-MM-DD format, in the local time of the delivery address. Only present after GoBolt schedules the delivery. Not present for return orders. `requestedScheduleDate` is the date from your order request; this is the date that GoBolt scheduled. Only present on SCHEDULED and RESCHEDULED events.
+              example: 2026-12-18
+            scheduledTimeslot:
+              type: string
+              readOnly: true
+              description: The delivery window that GoBolt scheduled, in HH-HH format (start hour and end hour, 24-hour clock), in the local time of the delivery address. Only present after GoBolt schedules the delivery. Not present for return orders. Only present on SCHEDULED and RESCHEDULED events. Minutes are not included. An end at midnight is 24, for example 18-24.
+              example: 09-21
     example:
       {
         "id": "EBWIVCXADDHW",
@@ -1271,6 +1326,8 @@ definitions:
         "packageNumbers": ["OKWIVCXADDHW"],
         "status": "OUT_FOR_DELIVERY",
         "estimatedDeliveryDate": "2022-11-14",
+        "scheduledDate": "2022-11-15",
+        "scheduledTimeslot": "09-21",
         "positionInLine": 1,
         "location": { "lng": -73.49683816091526, "lat": 45.511423360443466 },
         "timeline":
@@ -1306,6 +1363,16 @@ definitions:
               "trackingNumber": "EBWIVCXADDHW",
               "verificationPhotosUrls": [],
               "timestamp": 1668448733000,
+              "location":
+                { "country": "CA", "province": "ON", "city": "Toronto" },
+            },
+            {
+              "eventName": "RESCHEDULED",
+              "eventDescription": "Delivery has been rescheduled",
+              "trackingNumber": "EBWIVCXADDHW",
+              "timestamp": 1668450000000,
+              "scheduledDate": "2022-11-15",
+              "scheduledTimeslot": "09-21",
               "location":
                 { "country": "CA", "province": "ON", "city": "Toronto" },
             },
@@ -1506,6 +1573,16 @@ definitions:
         type: string
         description: A secondary reference number from your side that we can use to contact you about the order
         example: secondaryid1234
+      scheduledDate:
+        type: string
+        readOnly: true
+        description: The date that GoBolt scheduled for the delivery, in YYYY-MM-DD format, in the local time of the delivery address. Only present after GoBolt schedules the delivery. Not present for return orders. `requestedScheduleDate` is the date from your order request; this is the date that GoBolt scheduled. Holds the most recent scheduled value. The value stays when a delivery later has no scheduled date.
+        example: 2026-12-18
+      scheduledTimeslot:
+        type: string
+        readOnly: true
+        description: The delivery window that GoBolt scheduled, in HH-HH format (start hour and end hour, 24-hour clock), in the local time of the delivery address. Only present after GoBolt schedules the delivery. Not present for return orders. Holds the most recent scheduled value. Minutes are not included. An end at midnight is 24, for example 18-24.
+        example: 09-21
       completeAfter:
         type: number
         description: epoch (milliseconds) of the beginning of pickup window (need to be later than right now)
